@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Pneus Tigre — Relatório de Visitas (GPS por Visita)</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;background:#f6f7f9;color:#111}
+    header{background:#111;color:#fff;padding:14px 16px}
+    header h1{margin:0;font-size:18px}
+    header p{margin:6px 0 0;font-size:12px;opacity:.85}
+    main{max-width:1250px;margin:0 auto;padding:16px}
+    .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 6px rgba(0,0,0,.08);margin-bottom:12px}
+    .grid{display:grid;gap:12px}
+    .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media (max-width:980px){.g4,.g3,.g2{grid-template-columns:1fr}}
+    label{display:block;font-size:12px;color:#333;margin-bottom:6px}
+    input,select,textarea,button{width:100%;padding:10px;border:1px solid #d7dbe2;border-radius:10px;font-size:14px;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .row>*{flex:1;min-width:220px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    .actions button{width:auto;padding:10px 14px;cursor:pointer;border:0;border-radius:10px}
+    .btn-primary{background:#111;color:#fff}
+    .btn-ghost{background:#fff;border:1px solid #111;color:#111}
+    .btn-danger{background:#b00020;color:#fff}
+    .pill{display:inline-block;padding:4px 8px;border:1px solid #ddd;border-radius:999px;font-size:12px}
+    .muted{font-size:12px;color:#666}
+    .small{font-size:11px;color:#444}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{border-bottom:1px solid #eee;padding:10px;font-size:13px;text-align:left;vertical-align:top}
+    th{background:#fafafa}
+    .nowrap{white-space:nowrap}
+    .print-hide{display:block}
+    @media print{
+      header,.print-hide{display:none!important}
+      body{background:#fff}
+      .card{box-shadow:none;border:1px solid #eee}
+      a{color:#111;text-decoration:none}
+    }
+    .kpi{display:flex;gap:10px;flex-wrap:wrap}
+    .kpi .box{flex:1;min-width:180px;border:1px solid #eee;border-radius:12px;padding:10px;background:#fff}
+    .kpi .num{font-size:20px;font-weight:bold;margin-top:4px}
+    .ok{color:#0a7;font-weight:bold}
+    .warn{color:#b60;font-weight:bold}
+    .bad{color:#c00;font-weight:bold}
+    .hint{background:#fff7e6;border:1px solid #ffe2a8;padding:10px;border-radius:12px}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+  </style>
+</head>
+<body>
+<header class="print-hide">
+  <h1>Pneus Tigre — Relatório de Visitas (com GPS por visita)</h1>
+  <p>Feito para rodar em HTTPS (GitHub Pages) para o GPS funcionar. Cadastro do vendedor 1x + visitas + PDF/Excel/WhatsApp + salva automático.</p>
+</header>
+
+<main>
+  <!-- AVISO HTTPS / GPS -->
+  <section class="card print-hide">
+    <div class="row">
+      <div>
+        <b>Status do ambiente:</b>
+        <span id="envStatus" class="pill">Checando…</span>
+      </div>
+      <div style="text-align:right;">
+        <span id="gpsStatus" class="pill">GPS: aguardando</span>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:10px;">
+      <b>GPS só é confiável em HTTPS.</b> Se você abrir este arquivo direto do computador (file://), o celular pode bloquear a localização.
+      Use no <b>GitHub Pages</b> e permita localização no navegador.
+      <div class="small" style="margin-top:6px;">
+        Dica prática: no celular, abra o link do GitHub Pages no Chrome → Permitir localização → capturar GPS na visita.
+      </div>
+    </div>
+  </section>
+
+  <!-- CADASTRO DO VENDEDOR (1 VEZ) -->
+  <section class="card">
+    <div class="row">
+      <div><h2 style="margin:0;">1) Cadastro do Vendedor (preenche 1x)</h2></div>
+      <div class="print-hide" style="text-align:right;">
+        <span id="statusSave" class="pill">Auto-salvo: ON</span>
+      </div>
+    </div>
+
+    <div class="grid g4" style="margin-top:10px;">
+      <div>
+        <label>Nome do vendedor</label>
+        <input id="vendNome" placeholder="Ex: João Silva"/>
+      </div>
+      <div>
+        <label>Telefone do vendedor</label>
+        <input id="vendFone" placeholder="Ex: (62) 9xxxx-xxxx"/>
+      </div>
+      <div>
+        <label>Base (Cidade)</label>
+        <input id="vendBaseCidade" placeholder="Ex: Goiânia"/>
+      </div>
+      <div>
+        <label>Base (UF)</label>
+        <select id="vendBaseUF">
+          <option value="">UF</option>
+          <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option>
+          <option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option>
+          <option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option>
+          <option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option>
+          <option>SP</option><option>SE</option><option>TO</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:10px;">
+      <div>
+        <label>Período do relatório (início)</label>
+        <input id="periodoIni" type="date"/>
+      </div>
+      <div>
+        <label>Período do relatório (fim)</label>
+        <input id="periodoFim" type="date"/>
+      </div>
+      <div>
+        <label>Ajuda de custo no período (R$)</label>
+        <input id="ajudaCusto" type="number" step="0.01" placeholder="Ex: 350.00"/>
+      </div>
+    </div>
+
+    <p class="muted" style="margin-top:10px;">
+      O cadastro fica salvo automaticamente neste navegador. Para controle na sede, exporte o <b>JSON</b> junto do PDF/CSV.
+    </p>
+  </section>
+
+  <!-- FORMULÁRIO DE VISITA -->
+  <section class="card">
+    <div class="row">
+      <div><h2 style="margin:0;">2) Registro de Visita (com GPS)</h2></div>
+      <div class="print-hide" style="text-align:right;">
+        <button class="btn-primary" type="button" onclick="addVisita()">+ Adicionar visita</button>
+      </div>
+    </div>
+
+    <div class="grid g4" style="margin-top:10px;">
+      <div>
+        <label>Data da visita</label>
+        <input id="vData" type="date"/>
+      </div>
+      <div>
+        <label>Nome do cliente (contato)</label>
+        <input id="vNomeCliente" placeholder="Ex: Carlos Almeida"/>
+      </div>
+      <div>
+        <label>Nome do estabelecimento</label>
+        <input id="vEstab" placeholder="Ex: Moto Peças Central"/>
+      </div>
+      <div>
+        <label>Tipo de estabelecimento</label>
+        <select id="vTipoEstab">
+          <option value="">Selecione</option>
+          <option>Borracharia</option>
+          <option>Oficina</option>
+          <option>Moto peças</option>
+          <option>Outros</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Telefone do estabelecimento</label>
+        <input id="vFoneEstab" placeholder="Ex: (62) 3xxx-xxxx"/>
+      </div>
+      <div>
+        <label>Telefone do proprietário/comprador</label>
+        <input id="vFoneProp" placeholder="Ex: (62) 9xxxx-xxxx"/>
+      </div>
+      <div>
+        <label>Endereço</label>
+        <input id="vEndereco" placeholder="Rua, nº, bairro (referência opcional)"/>
+      </div>
+      <div>
+        <label>Cidade</label>
+        <input id="vCidade" placeholder="Ex: Anápolis"/>
+      </div>
+
+      <div>
+        <label>Estado (UF)</label>
+        <select id="vUF">
+          <option value="">UF</option>
+          <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option>
+          <option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option>
+          <option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option>
+          <option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option>
+          <option>SP</option><option>SE</option><option>TO</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Vendeu nesta visita?</label>
+        <select id="vVendeu">
+          <option value="">Selecione</option>
+          <option value="Sim">Sim</option>
+          <option value="Não">Não</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Agendamento da próxima visita</label>
+        <input id="vProxData" type="date"/>
+        <div class="small" style="margin-top:6px;">Se já combinar um retorno, preencha a data.</div>
+      </div>
+
+      <div>
+        <label>Observação do próximo retorno</label>
+        <input id="vProxObs" placeholder="Ex: levar tabela / negociar prazo / revisar mix..."/>
+      </div>
+
+      <div>
+        <label>Observações</label>
+        <textarea id="vObs" placeholder="Ex: objeções, preço, prazo, concorrência, modelos mais pedidos..."></textarea>
+      </div>
+
+      <!-- GPS DA VISITA -->
+      <div class="print-hide">
+        <label>GPS da visita (recomendado)</label>
+        <div class="actions" style="gap:8px;">
+          <button class="btn-ghost" style="border:1px solid #111;" type="button" onclick="capturarGpsVisita()">📍 Capturar GPS</button>
+          <button class="btn-ghost" style="border:1px solid #111;" type="button" onclick="limparGpsVisita()">🧹 Limpar</button>
+          <button class="btn-ghost" style="border:1px solid #111;" type="button" onclick="testarPermissao()">🔒 Testar permissão</button>
+        </div>
+        <div class="small" id="gpsPreview" style="margin-top:8px;">Sem GPS capturado.</div>
+        <div class="small muted" style="margin-top:6px;">
+          Dica: se a precisão estiver alta (ex.: &gt; 80m), tente capturar novamente em área aberta.
+        </div>
+      </div>
+
+      <div class="print-hide">
+        <label>Auto-capturar GPS ao adicionar?</label>
+        <select id="autoGps">
+          <option value="nao" selected>Não</option>
+          <option value="sim">Sim</option>
+        </select>
+        <div class="small muted" style="margin-top:6px;">
+          Se “Sim”, ao clicar em “Adicionar visita”, ele tenta capturar o GPS automaticamente (se falhar, salva mesmo assim).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LISTA DE VISITAS -->
+  <section class="card">
+    <div class="row">
+      <div><h2 style="margin:0;">3) Visitas Registradas</h2></div>
+      <div class="print-hide" style="text-align:right;">
+        <button class="btn-ghost" type="button" onclick="sortByDateDesc()">Ordenar (mais recente)</button>
+        <button class="btn-ghost" type="button" onclick="filterSemGps()">Sem GPS</button>
+        <button class="btn-ghost" type="button" onclick="filterPendentes()">Sem próxima visita</button>
+        <button class="btn-ghost" type="button" onclick="clearFilter()">Limpar filtro</button>
+      </div>
+    </div>
+
+    <table id="tVisitas">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th class="nowrap">Data</th>
+          <th>Cliente</th>
+          <th>Estabelecimento</th>
+          <th>Tipo</th>
+          <th class="nowrap">Fone Estab</th>
+          <th class="nowrap">Fone Proprietário</th>
+          <th>Endereço</th>
+          <th>Cidade</th>
+          <th class="nowrap">UF</th>
+          <th class="nowrap">Vendeu?</th>
+          <th class="nowrap">Próx. visita</th>
+          <th class="nowrap">GPS (lat,long)</th>
+          <th class="nowrap">Precisão</th>
+          <th class="nowrap">Hora GPS</th>
+          <th class="nowrap">Maps</th>
+          <th>Obs</th>
+          <th class="print-hide">Ações</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <p class="muted" style="margin-top:10px;">
+      Observação: em PDF, o link do Maps pode aparecer como texto; no digital, clique para abrir.
+    </p>
+  </section>
+
+  <!-- RESUMO -->
+  <section class="card">
+    <h2 style="margin:0 0 10px;">4) Resumo (Gestão)</h2>
+    <div class="kpi">
+      <div class="box"><div class="muted">Total de visitas</div><div class="num" id="kTotal">0</div></div>
+      <div class="box"><div class="muted">Visitas com venda (Sim)</div><div class="num" id="kSim">0</div></div>
+      <div class="box"><div class="muted">Visitas sem venda (Não)</div><div class="num" id="kNao">0</div></div>
+      <div class="box"><div class="muted">Taxa de conversão</div><div class="num" id="kConv">0%</div></div>
+      <div class="box"><div class="muted">Próximas visitas agendadas</div><div class="num" id="kAg">0</div></div>
+      <div class="box"><div class="muted">Visitas com GPS</div><div class="num" id="kGps">0</div></div>
+      <div class="box"><div class="muted">Ajuda de custo (R$)</div><div class="num" id="kAjuda">0,00</div></div>
+    </div>
+  </section>
+
+  <!-- EXPORTAR / EMITIR -->
+  <section class="card print-hide">
+    <h2 style="margin:0 0 10px;">5) Emissão e Envio</h2>
+    <div class="actions">
+      <button class="btn-primary" type="button" onclick="window.print()">Gerar PDF</button>
+      <button class="btn-ghost" type="button" onclick="exportCSV()">Exportar Excel (CSV)</button>
+      <button class="btn-ghost" type="button" onclick="shareWhatsApp()">Compartilhar no WhatsApp (Resumo)</button>
+      <button class="btn-ghost" type="button" onclick="saveJSON()">Salvar (JSON) — Arquivo para sede</button>
+      <button class="btn-ghost" type="button" onclick="loadJSON()">Carregar (JSON)</button>
+      <button class="btn-danger" type="button" onclick="resetAll()">Limpar tudo</button>
+    </div>
+
+    <p class="muted" style="margin-top:10px;">
+      <b>Para controle na Pneus Tigre:</b> peça que o vendedor envie <b>PDF + CSV</b> (para leitura/Excel) e também o <b>JSON</b> (arquivo “fonte”).
+    </p>
+
+    <input id="fileInput" type="file" accept="application/json" style="display:none"/>
+  </section>
+
+  <!-- RODAPÉ (opcional) -->
+  <section class="card">
+    <div class="muted">
+      <b>Nome do arquivo no GitHub Pages:</b> coloque como <span class="mono">index.html</span> para abrir direto no link do site.<br/>
+      Ex.: <span class="mono">https://SEUUSUARIO.github.io/SEUREPO/</span>
+    </div>
+  </section>
+</main>
+
+<script>
+  // =========================
+  // CONFIG / STORAGE
+  // =========================
+  const STORAGE_KEY = 'pneus_tigre_relatorio_gps_v1';
+  let view = { filtered: false, data: null };
+
+  const state = {
+    vendedor: {
+      nome: '', fone: '', baseCidade: '', baseUF: '',
+      periodoIni: '', periodoFim: '', ajudaCusto: 0
+    },
+    visitas: []
+  };
+
+  // GPS temporário do formulário (antes de salvar a visita)
+  let pendingGps = null; // {lat, lon, acc, time, maps}
+
+  // =========================
+  // UTIL
+  // =========================
+  function todayISO(){
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  }
+
+  function nowTime(){
+    return new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  }
+
+  function escapeHtml(str){
+    return String(str ?? '')
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'","&#039;");
+  }
+
+  function moneyBR(v){
+    const n = Number(v || 0);
+    return n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  function setStatusSaveTemp(text){
+    const el = document.getElementById('statusSave');
+    el.textContent = text;
+    setTimeout(()=> el.textContent = 'Auto-salvo: ON', 700);
+  }
+
+  function setEnvStatus(){
+    const el = document.getElementById('envStatus');
+    const isSecure = (location.protocol === 'https:' || location.hostname === 'localhost');
+    if(isSecure){
+      el.textContent = 'HTTPS/Seguro: OK';
+      el.classList.add('ok');
+    } else {
+      el.textContent = 'NÃO seguro (GPS pode falhar)';
+      el.classList.add('warn');
+    }
+  }
+
+  function setGpsStatus(text, cls){
+    const el = document.getElementById('gpsStatus');
+    el.textContent = text;
+    el.classList.remove('ok','warn','bad');
+    if(cls) el.classList.add(cls);
+  }
+
+  function setGpsPreview(text){
+    const el = document.getElementById('gpsPreview');
+    if(el) el.textContent = text;
+  }
+
+  // =========================
+  // AUTO SAVE / LOAD
+  // =========================
+  function autoSave(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setStatusSaveTemp('Auto-salvo: OK');
+  }
+
+  function loadFromStorage(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      const data = JSON.parse(raw);
+      if(data?.vendedor) state.vendedor = data.vendedor;
+      if(Array.isArray(data?.visitas)) state.visitas = data.visitas;
+    }catch(e){}
+  }
+
+  // =========================
+  // VENDEDOR (1x)
+  // =========================
+  function readVendedor(){
+    state.vendedor.nome = document.getElementById('vendNome').value.trim();
+    state.vendedor.fone = document.getElementById('vendFone').value.trim();
+    state.vendedor.baseCidade = document.getElementById('vendBaseCidade').value.trim();
+    state.vendedor.baseUF = document.getElementById('vendBaseUF').value;
+    state.vendedor.periodoIni = document.getElementById('periodoIni').value;
+    state.vendedor.periodoFim = document.getElementById('periodoFim').value;
+    state.vendedor.ajudaCusto = Number(document.getElementById('ajudaCusto').value || 0);
+  }
+
+  function writeVendedor(){
+    document.getElementById('vendNome').value = state.vendedor.nome || '';
+    document.getElementById('vendFone').value = state.vendedor.fone || '';
+    document.getElementById('vendBaseCidade').value = state.vendedor.baseCidade || '';
+    document.getElementById('vendBaseUF').value = state.vendedor.baseUF || '';
+    document.getElementById('periodoIni').value = state.vendedor.periodoIni || todayISO();
+    document.getElementById('periodoFim').value = state.vendedor.periodoFim || todayISO();
+    document.getElementById('ajudaCusto').value = (state.vendedor.ajudaCusto ?? '');
+  }
+
+  // =========================
+  // GPS (Robusto em HTTPS)
+  // =========================
+  function getLocationPromise({highAccuracy=true, timeout=12000, maxAge=0}={}){
+    return new Promise((resolve, reject) => {
+      if(!navigator.geolocation){
+        return reject(new Error('Geolocalização não suportada.'));
+      }
+      setGpsStatus('GPS: capturando...', 'warn');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          resolve({ lat: latitude, lon: longitude, acc: accuracy });
+        },
+        (err) => reject(err),
+        { enableHighAccuracy: highAccuracy, timeout, maximumAge: maxAge }
+      );
+    });
+  }
+
+  async function testarPermissao(){
+    // Só para orientar o usuário rapidamente
+    try{
+      await getLocationPromise({highAccuracy:false, timeout:6000, maxAge:60000});
+      setGpsStatus('GPS: OK', 'ok');
+      alert('Permissão OK. Você já pode capturar o GPS na visita.');
+    }catch(err){
+      setGpsStatus('GPS: bloqueado/erro', 'bad');
+      const code = String(err?.code || '');
+      if(code === '1'){
+        alert('Permissão de localização negada.\n\nNo celular:\n• Ative Localização do aparelho\n• Permita Localização no navegador\n• Reabra o link HTTPS e tente de novo.');
+      } else if(code === '2'){
+        alert('Localização indisponível.\n\nVerifique se o GPS do celular está ligado e tente em local aberto.');
+      } else if(code === '3'){
+        alert('Tempo esgotado ao tentar obter localização.\n\nTente novamente em local aberto, com internet ativa.');
+      } else {
+        alert('Falha ao acessar localização.\n\nSe estiver abrindo como arquivo local, use GitHub Pages (HTTPS).');
+      }
+    }
+  }
+
+  async function capturarGpsVisita(){
+    setGpsPreview('Capturando GPS…');
+
+    // Tentativa 1: rápida (usa cache)
+    // Tentativa 2: alta precisão (se precisão ruim)
+    try{
+      let loc = await getLocationPromise({highAccuracy:false, timeout:6000, maxAge:60000});
+
+      if(loc.acc && loc.acc > 80){
+        try{
+          loc = await getLocationPromise({highAccuracy:true, timeout:12000, maxAge:0});
+        }catch(e){
+          // mantém o loc anterior se a alta precisão falhar
+        }
+      }
+
+      const time = nowTime();
+      const maps = `https://www.google.com/maps?q=${loc.lat},${loc.lon}`;
+
+      pendingGps = { ...loc, time, maps };
+      setGpsStatus('GPS: OK', 'ok');
+      setGpsPreview(`GPS OK: ${loc.lat.toFixed(6)}, ${loc.lon.toFixed(6)} | Precisão: ${Math.round(loc.acc)}m | ${time}`);
+    }catch(err){
+      pendingGps = null;
+      setGpsStatus('GPS: bloqueado/erro', 'bad');
+
+      const code = String(err?.code || '');
+      if(code === '1'){
+        setGpsPreview('GPS bloqueado: permissão negada.');
+        alert('Permissão de localização negada.\n\nAtive a permissão de Localização no navegador e tente novamente.');
+      }else if(code === '2'){
+        setGpsPreview('GPS indisponível no momento.');
+        alert('Localização indisponível.\n\nAtive GPS do aparelho e tente em local aberto.');
+      }else if(code === '3'){
+        setGpsPreview('GPS demorou: timeout.');
+        alert('Demorou para obter o GPS.\n\nTente novamente em local aberto, com internet ativa.');
+      }else{
+        setGpsPreview('Falha ao capturar GPS.');
+        alert('Falha ao capturar GPS.\n\nConfirme se está em HTTPS (GitHub Pages) e com permissão de localização.');
+      }
+    }
+  }
+
+  function limparGpsVisita(){
+    pendingGps = null;
+    setGpsPreview('Sem GPS capturado.');
+    setGpsStatus('GPS: aguardando', '');
+  }
+
+  // =========================
+  // VISITAS
+  // =========================
+  function clearVisitaForm(){
+    document.getElementById('vData').value = todayISO();
+    ['vNomeCliente','vEstab','vFoneEstab','vFoneProp','vEndereco','vCidade','vObs','vProxObs'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('vUF').value = '';
+    document.getElementById('vTipoEstab').value = '';
+    document.getElementById('vVendeu').value = '';
+    document.getElementById('vProxData').value = '';
+    document.getElementById('autoGps').value = 'nao';
+    limparGpsVisita();
+  }
+
+  async function addVisita(){
+    readVendedor();
+
+    if(!state.vendedor.nome){
+      alert('Preencha o nome do vendedor no cadastro (1x).');
+      return;
+    }
+
+    const autoGps = document.getElementById('autoGps').value;
+
+    // Auto GPS (opcional). Se falhar, segue salvando.
+    if(autoGps === 'sim' && !pendingGps){
+      await capturarGpsVisita();
+    }
+
+    const item = {
+      data: document.getElementById('vData').value,
+      nomeCliente: document.getElementById('vNomeCliente').value.trim(),
+      estab: document.getElementById('vEstab').value.trim(),
+      tipoEstab: document.getElementById('vTipoEstab').value,
+      foneEstab: document.getElementById('vFoneEstab').value.trim(),
+      foneProp: document.getElementById('vFoneProp').value.trim(),
+      endereco: document.getElementById('vEndereco').value.trim(),
+      cidade: document.getElementById('vCidade').value.trim(),
+      uf: document.getElementById('vUF').value,
+      vendeu: document.getElementById('vVendeu').value,
+      obs: document.getElementById('vObs').value.trim(),
+      proxData: document.getElementById('vProxData').value,
+      proxObs: document.getElementById('vProxObs').value.trim(),
+
+      gpsLat: pendingGps?.lat ?? null,
+      gpsLon: pendingGps?.lon ?? null,
+      gpsPrecisaoM: pendingGps?.acc ?? null,
+      gpsHora: pendingGps?.time ?? null,
+      gpsMaps: pendingGps?.maps ?? null,
+
+      createdAt: new Date().toISOString()
+    };
+
+    // Regras mínimas
+    if(!item.data) return alert('Informe a data da visita.');
+    if(!item.nomeCliente && !item.estab) return alert('Informe ao menos Nome do cliente OU Nome do estabelecimento.');
+    if(!item.cidade || !item.uf) return alert('Informe Cidade e UF.');
+
+    state.visitas.push(item);
+    autoSave();
+    view.filtered = false; view.data = null;
+    renderAll();
+    clearVisitaForm();
+  }
+
+  function delVisita(idx){
+    if(!confirm('Excluir esta visita?')) return;
+    state.visitas.splice(idx, 1);
+    autoSave();
+    renderAll();
+  }
+
+  async function capturarGpsNaLinha(idx){
+    // Captura GPS para uma visita já salva
+    try{
+      let loc = await getLocationPromise({highAccuracy:false, timeout:6000, maxAge:60000});
+      if(loc.acc && loc.acc > 80){
+        try{
+          loc = await getLocationPromise({highAccuracy:true, timeout:12000, maxAge:0});
+        }catch(e){}
+      }
+      const time = nowTime();
+      const maps = `https://www.google.com/maps?q=${loc.lat},${loc.lon}`;
+      state.visitas[idx].gpsLat = loc.lat;
+      state.visitas[idx].gpsLon = loc.lon;
+      state.visitas[idx].gpsPrecisaoM = loc.acc;
+      state.visitas[idx].gpsHora = time;
+      state.visitas[idx].gpsMaps = maps;
+      autoSave();
+      renderAll();
+      setGpsStatus('GPS: OK', 'ok');
+    }catch(e){
+      setGpsStatus('GPS: bloqueado/erro', 'bad');
+      alert('Não foi possível capturar GPS para esta visita.\n\nVerifique permissão e se está em HTTPS.');
+    }
+  }
+
+  // =========================
+  // FILTROS / ORDENAR
+  // =========================
+  function sortByDateDesc(){
+    state.visitas.sort((a,b) => (b.data || '').localeCompare(a.data || '') || (b.createdAt||'').localeCompare(a.createdAt||''));
+    autoSave();
+    renderAll();
+  }
+
+  function filterPendentes(){
+    view.filtered = true;
+    view.data = state.visitas.filter(v => !v.proxData);
+    renderTable(view.data);
+  }
+
+  function filterSemGps(){
+    view.filtered = true;
+    view.data = state.visitas.filter(v => v.gpsLat == null || v.gpsLon == null);
+    renderTable(view.data);
+  }
+
+  function clearFilter(){
+    view.filtered = false;
+    view.data = null;
+    renderAll();
+  }
+
+  // =========================
+  // RENDER
+  // =========================
+  function renderTable(list){
+    const tb = document.querySelector('#tVisitas tbody');
+    tb.innerHTML = '';
+
+    const data = list ?? state.visitas;
+
+    data.forEach((v, i) => {
+      const realIdx = view.filtered ? state.visitas.findIndex(x => x.createdAt === v.createdAt) : i;
+
+      const gpsTxt = (v.gpsLat != null && v.gpsLon != null)
+        ? `${Number(v.gpsLat).toFixed(6)}, ${Number(v.gpsLon).toFixed(6)}`
+        : '-';
+      const gpsAcc = (v.gpsPrecisaoM != null) ? `${Math.round(v.gpsPrecisaoM)}m` : '-';
+      const gpsHora = v.gpsHora || '-';
+      const gpsLink = v.gpsMaps ? `<a href="${escapeHtml(v.gpsMaps)}" target="_blank" rel="noopener">Abrir</a>` : '-';
+
+      const obsFull = `${escapeHtml(v.obs || '-')}${v.proxObs ? '<br/><span class="muted">Próx:</span> ' + escapeHtml(v.proxObs) : ''}`;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td class="nowrap">${escapeHtml(v.data || '-')}</td>
+        <td>${escapeHtml(v.nomeCliente || '-')}</td>
+        <td>${escapeHtml(v.estab || '-')}</td>
+        <td>${escapeHtml(v.tipoEstab || '-')}</td>
+        <td class="nowrap">${escapeHtml(v.foneEstab || '-')}</td>
+        <td class="nowrap">${escapeHtml(v.foneProp || '-')}</td>
+        <td>${escapeHtml(v.endereco || '-')}</td>
+        <td>${escapeHtml(v.cidade || '-')}</td>
+        <td class="nowrap">${escapeHtml(v.uf || '-')}</td>
+        <td class="nowrap"><span class="pill">${escapeHtml(v.vendeu || '-')}</span></td>
+        <td class="nowrap">${escapeHtml(v.proxData || '-')}</td>
+        <td class="nowrap">${gpsTxt}</td>
+        <td class="nowrap">${gpsAcc}</td>
+        <td class="nowrap">${gpsHora}</td>
+        <td class="nowrap">${gpsLink}</td>
+        <td>${obsFull}</td>
+        <td class="print-hide">
+          <div class="actions" style="gap:8px;">
+            <button class="btn-ghost" style="border:1px solid #111;" type="button" onclick="capturarGpsNaLinha(${realIdx})">📍 GPS</button>
+            <button class="btn-ghost" style="border:1px solid #111;" type="button" onclick="delVisita(${realIdx})">Excluir</button>
+          </div>
+        </td>
+      `;
+      tb.appendChild(tr);
+    });
+  }
+
+  function renderKPIs(){
+    const total = state.visitas.length;
+    const sim = state.visitas.filter(v => (v.vendeu || '').toLowerCase() === 'sim').length;
+    const nao = state.visitas.filter(v => (v.vendeu || '').toLowerCase() === 'não' || (v.vendeu || '').toLowerCase() === 'nao').length;
+    const conv = total ? (sim/total) : 0;
+    const ag = state.visitas.filter(v => !!v.proxData).length;
+    const gpsOk = state.visitas.filter(v => v.gpsLat != null && v.gpsLon != null).length;
+
+    document.getElementById('kTotal').textContent = total;
+    document.getElementById('kSim').textContent = sim;
+    document.getElementById('kNao').textContent = nao;
+    document.getElementById('kConv').textContent = (conv*100).toFixed(0) + '%';
+    document.getElementById('kAg').textContent = ag;
+    document.getElementById('kGps').textContent = gpsOk;
+    document.getElementById('kAjuda').textContent = moneyBR(state.vendedor.ajudaCusto || 0);
+  }
+
+  function renderAll(){
+    writeVendedor();
+    if(view.filtered && view.data) renderTable(view.data);
+    else renderTable(null);
+    renderKPIs();
+  }
+
+  // =========================
+  // EXPORTS
+  // =========================
+  function exportCSV(){
+    readVendedor();
+    const header = [
+      'Vendedor','Telefone Vendedor','Base Cidade','Base UF','Período Início','Período Fim','Ajuda de Custo (R$)',
+      'Data Visita','Nome Cliente','Nome Estabelecimento','Tipo Estabelecimento','Telefone Estabelecimento','Telefone Proprietário/Comprador',
+      'Endereço','Cidade','UF','Vendeu?','Observações','Próxima Visita (Data)','Próxima Visita (Obs)',
+      'GPS Lat','GPS Lon','GPS Precisão (m)','GPS Hora','GPS Maps'
+    ];
+
+    const rows = state.visitas.map(v => ([
+      state.vendedor.nome, state.vendedor.fone, state.vendedor.baseCidade, state.vendedor.baseUF,
+      state.vendedor.periodoIni, state.vendedor.periodoFim, state.vendedor.ajudaCusto,
+      v.data, v.nomeCliente, v.estab, v.tipoEstab, v.foneEstab, v.foneProp,
+      v.endereco, v.cidade, v.uf, v.vendeu, v.obs, v.proxData, v.proxObs,
+      v.gpsLat, v.gpsLon, v.gpsPrecisaoM, v.gpsHora, v.gpsMaps
+    ]));
+
+    const all = [header, ...rows];
+    const csv = all
+      .map(r => r.map(x => `"${String(x ?? '').replaceAll('"','""')}"`).join(';'))
+      .join('\n');
+
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    const nome = (state.vendedor.nome || 'vendedor').replaceAll(' ','_');
+    const ini = (state.vendedor.periodoIni || 'inicio');
+    const fim = (state.vendedor.periodoFim || 'fim');
+    a.href = URL.createObjectURL(blob);
+    a.download = `PneusTigre_Visitas_GPS_${nome}_${ini}_a_${fim}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function shareWhatsApp(){
+    readVendedor();
+    const total = state.visitas.length;
+    const sim = state.visitas.filter(v => (v.vendeu || '').toLowerCase() === 'sim').length;
+    const ag = state.visitas.filter(v => !!v.proxData).length;
+    const gpsOk = state.visitas.filter(v => v.gpsLat != null && v.gpsLon != null).length;
+
+    const last = [...state.visitas].sort((a,b)=> (b.data||'').localeCompare(a.data||'') || (b.createdAt||'').localeCompare(a.createdAt||''))[0];
+    const lastTxt = last
+      ? `Última visita: ${last.data} — ${last.estab || last.nomeCliente || '-'} (${last.cidade||'-'}-${last.uf||'-'})\nGPS: ${last.gpsMaps ? last.gpsMaps : '—'}`
+      : 'Última visita: —';
+
+    const msg =
+`PNEUS TIGRE — RELATÓRIO DE VISITAS (GPS)
+Vendedor: ${state.vendedor.nome || '-'} | Tel: ${state.vendedor.fone || '-'}
+Base: ${state.vendedor.baseCidade || '-'}-${state.vendedor.baseUF || '-'}
+Período: ${state.vendedor.periodoIni || '-'} a ${state.vendedor.periodoFim || '-'}
+Ajuda de custo: R$ ${moneyBR(state.vendedor.ajudaCusto || 0)}
+
+Resumo:
+• Visitas: ${total}
+• Vendas (Sim): ${sim}
+• Próximas visitas agendadas: ${ag}
+• Visitas com GPS: ${gpsOk}
+
+${lastTxt}
+
+Obs: PDF/CSV/JSON gerados pelo relatório.`;
+
+    const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
+    window.open(url, '_blank');
+  }
+
+  function saveJSON(){
+    readVendedor();
+    const payload = { ...state, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    const nome = (state.vendedor.nome || 'vendedor').replaceAll(' ','_');
+    const ini = (state.vendedor.periodoIni || 'inicio');
+    const fim = (state.vendedor.periodoFim || 'fim');
+    a.href = URL.createObjectURL(blob);
+    a.download = `PneusTigre_Visitas_GPS_${nome}_${ini}_a_${fim}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function loadJSON(){
+    const input = document.getElementById('fileInput');
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try{
+          const data = JSON.parse(reader.result);
+          if(data?.vendedor) state.vendedor = data.vendedor;
+          if(Array.isArray(data?.visitas)) state.visitas = data.visitas;
+          autoSave();
+          view.filtered = false; view.data = null;
+          renderAll();
+          alert('Arquivo carregado com sucesso.');
+        }catch(err){
+          alert('Erro ao carregar JSON. Verifique o arquivo.');
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
+    };
+    input.click();
+  }
+
+  function resetAll(){
+    if(!confirm('Isso apaga os dados salvos deste aparelho. Continuar?')) return;
+    state.vendedor = { nome:'', fone:'', baseCidade:'', baseUF:'', periodoIni: todayISO(), periodoFim: todayISO(), ajudaCusto: 0 };
+    state.visitas = [];
+    localStorage.removeItem(STORAGE_KEY);
+    view.filtered = false; view.data = null;
+    clearVisitaForm();
+    renderAll();
+  }
+
+  // =========================
+  // INIT
+  // =========================
+  // datas default
+  document.getElementById('periodoIni').value = todayISO();
+  document.getElementById('periodoFim').value = todayISO();
+  document.getElementById('vData').value = todayISO();
+
+  // auto-save do cadastro
+  ['vendNome','vendFone','vendBaseCidade','vendBaseUF','periodoIni','periodoFim','ajudaCusto']
+    .forEach(id => document.getElementById(id).addEventListener('input', () => {
+      readVendedor();
+      autoSave();
+      renderAll();
+    }));
+
+  setEnvStatus();
+  loadFromStorage();
+
+  // garante período
+  if(!state.vendedor.periodoIni) state.vendedor.periodoIni = todayISO();
+  if(!state.vendedor.periodoFim) state.vendedor.periodoFim = todayISO();
+
+  // preview GPS
+  setGpsPreview('Sem GPS capturado.');
+  setGpsStatus('GPS: aguardando', '');
+
+  renderAll();
+</script>
+</body>
+</html>
